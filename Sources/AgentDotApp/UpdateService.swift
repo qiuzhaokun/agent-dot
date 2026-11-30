@@ -364,8 +364,10 @@ final class UpdateService: NSObject, ObservableObject, URLSessionDownloadDelegat
             return
         }
 
+        // 隐藏目录：解压出来的 AgentDot.app 不能被 Spotlight/Launchpad 收录，
+        // 否则更新失败时这里会多出第二个 App。
         let extractDirectory = updatesDirectory
-            .appendingPathComponent("Extracted", isDirectory: true)
+            .appendingPathComponent(".Extracted", isDirectory: true)
         try? fileManager.removeItem(at: extractDirectory)
         do {
             try fileManager.createDirectory(

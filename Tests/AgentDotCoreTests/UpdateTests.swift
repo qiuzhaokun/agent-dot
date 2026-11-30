@@ -113,7 +113,7 @@ func runUpdateTests() {
         ))
     }
 
-    runTest("UpdaterEngine replaces app and keeps a backup") {
+    runTest("UpdaterEngine replaces app and keeps a zip backup") {
         let root = TestSupport.tempDirectory()
         let current = root.appendingPathComponent("Applications/AgentDot.app")
         let update = root.appendingPathComponent("Update/AgentDot.app")
@@ -141,9 +141,20 @@ func runUpdateTests() {
             includingPropertiesForKeys: nil
         )
         expectEqual(backupItems.count, 1)
+        let backup = try unwrap(backupItems.first)
         expect(
-            backupItems.first?.lastPathComponent.hasSuffix(".app.backup") == true,
-            "backup should use .app.backup extension"
+            backup.lastPathComponent.hasSuffix(".zip"),
+            "backup should be a zip archive"
+        )
+        let handle = try FileHandle(forReadingFrom: backup)
+        let magic = try handle.read(upToCount: 4) ?? Data()
+        try handle.close()
+        expectEqual(Array(magic), [0x50, 0x4b, 0x03, 0x04])
+        expect(
+            !backupItems.contains {
+                $0.pathExtension == "app" || $0.lastPathComponent.hasSuffix(".app.backup")
+            },
+            "backup directory must not contain app bundles"
         )
         expect(!FileManager.default.fileExists(atPath: update.path))
     }

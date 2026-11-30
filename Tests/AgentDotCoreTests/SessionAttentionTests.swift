@@ -14,36 +14,65 @@ private func attentionSession(
 }
 
 func runSessionAttentionTests() {
-    runTest("SessionAttention MCP external wait after seven seconds") {
+    runTest("SessionAttention database MCP external wait after ten seconds") {
         let running = attentionSession(
             state: .running,
             tool: "mcp__idea__execute_sql_query",
             lastActivityAt: 100
         )
-        let before = running.applyingExternalWaitAttention(now: 106)
+        let before = running.applyingExternalWaitAttention(now: 109)
         expectEqual(before.state, .running)
         expectNil(before.notificationType)
 
-        let after = running.applyingExternalWaitAttention(now: 107)
+        let after = running.applyingExternalWaitAttention(now: 110)
         expectEqual(after.state, .waitingPermission)
         expectEqual(after.notificationType, SessionAttention.externalWait)
         expectEqual(after.waitingSince, 100)
     }
 
-    runTest("SessionAttention non-MCP external wait after seven seconds") {
+    runTest("SessionAttention non-database MCP tools do not external wait") {
+        for tool in [
+            "mcp__idea__search_symbol",
+            "mcp__tolaria__search_notes"
+        ] {
+            let running = attentionSession(
+                state: .running,
+                tool: tool,
+                lastActivityAt: 100
+            )
+            expectEqual(
+                running.applyingExternalWaitAttention(now: 200).state,
+                .running
+            )
+        }
+    }
+
+    runTest("SessionAttention ordinary tools do not external wait") {
         let running = attentionSession(
             state: .running,
             tool: "Bash",
             lastActivityAt: 100
         )
         expectEqual(
-            running.applyingExternalWaitAttention(now: 106).state,
+            running.applyingExternalWaitAttention(now: 200).state,
             .running
         )
-        expectEqual(
-            running.applyingExternalWaitAttention(now: 107).state,
-            .waitingPermission
-        )
+    }
+
+    runTest("SessionAttention database MCP tool detection") {
+        for tool in [
+            "mcp__idea__execute_sql_query",
+            "mcp__idea__preview_table_data",
+            "mcp__idea__fetch_query_result",
+            "mcp__idea__list_database_connections",
+            "mcp__idea__introspect_schema"
+        ] {
+            expect(SessionAttention.isDatabaseMCPTool(tool))
+        }
+        expect(!SessionAttention.isDatabaseMCPTool("mcp__idea__search_symbol"))
+        expect(!SessionAttention.isDatabaseMCPTool("mcp__tolaria__search_notes"))
+        expect(!SessionAttention.isDatabaseMCPTool("Bash"))
+        expect(!SessionAttention.isDatabaseMCPTool(nil))
     }
 
     runTest("SessionAttention external wait requires a running tool") {
@@ -55,7 +84,7 @@ func runSessionAttentionTests() {
 
         let alreadyWaiting = attentionSession(
             state: .waitingPermission,
-            tool: "Bash",
+            tool: "mcp__idea__execute_sql_query",
             lastActivityAt: 100
         )
         expectEqual(
@@ -65,7 +94,7 @@ func runSessionAttentionTests() {
 
         let missingActivity = attentionSession(
             state: .running,
-            tool: "Bash",
+            tool: "mcp__idea__execute_sql_query",
             lastActivityAt: 0
         )
         expectEqual(

@@ -58,18 +58,21 @@ public struct UpdaterEngine {
         )) ?? []
         for item in existing
         where item.lastPathComponent.hasSuffix(".app")
-            || item.lastPathComponent.hasSuffix(".app.backup") {
+            || item.lastPathComponent.hasSuffix(".app.backup")
+            || item.lastPathComponent.hasSuffix(".zip") {
             try? fileManager.removeItem(at: item)
         }
 
-        // .app.backup 不会被 Spotlight/Launchpad 识别成第二个 AgentDot。
-        let backupURL = backupDirectory.appendingPathComponent(
-            "AgentDot-\(currentVersion)-\(Int(Date().timeIntervalSince1970)).app.backup"
-        )
+        let baseName = "AgentDot-\(currentVersion)-\(Int(Date().timeIntervalSince1970))"
+        // 旧 App 只作为临时回滚副本，成功后压缩成 zip；
+        // 隐藏文件名避免更新中途崩溃时被启动器识别成第二个 App。
+        let tempBackupURL = backupDirectory
+            .appendingPathComponent(".\(baseName).app")
+        let zipURL = backupDirectory.appendingPathComponent("\(baseName).zip")
         var movedCurrent = false
 
         if currentExists {
-            try fileManager.moveItem(at: currentApp, to: backupURL)
+            try fileManager.moveItem(at: currentApp, to: tempBackupURL)
             movedCurrent = true
         }
 
@@ -77,9 +80,14 @@ public struct UpdaterEngine {
             try fileManager.moveItem(at: newApp, to: currentApp)
         } catch {
             if movedCurrent {
-                try? fileManager.moveItem(at: backupURL, to: currentApp)
+                try? fileManager.moveItem(at: tempBackupURL, to: currentApp)
             }
             throw error
+        }
+
+        if movedCurrent {
+            AppBackupArchive.createZip(appURL: tempBackupURL, zipURL: zipURL)
+            try? fileManager.removeItem(at: tempBackupURL)
         }
     }
 

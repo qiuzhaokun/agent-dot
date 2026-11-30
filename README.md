@@ -3,7 +3,7 @@
 AgentDot 是一个 macOS 置顶悬浮球，聚合 Claude Code CLI 会话状态：
 
 - 运行中显示绿色跑马灯；
-- 需要你介入时圆点和进度条红色脉冲：权限提示、Claude 提问（AskUserQuestion / 计划批准）、MCP elicitation；工具超过 7 秒未返回时提示需要授权；Stop 时检测纯文本提问；
+- 需要你介入时圆点和进度条红色脉冲：权限提示、Claude 提问（AskUserQuestion / 计划批准）、MCP elicitation；数据库类 IDEA MCP 工具超过 10 秒未返回时提示需要授权；Stop 时检测纯文本提问；
 - 点击会话行跳转到 iTerm2 / Terminal / Kaku / Ghostty 对应标签页或面板；
 - 精确到标签页/面板的消警：只有该会话所在标签页成为活动标签才停止脉冲（外部等待和纯文本提问需手动忽略）；
 - 收起态 ≤N 显示彩色小点，>N 显示数字（N 默认 5，范围 1–9）；
@@ -40,7 +40,7 @@ bash scripts/dev-run.sh --demo
 
 自动更新要求 app 位于 `~/Applications`；放在 `/Applications` 可能因权限无法自动替换，会提示移动。
 
-**只保留一份安装**：自动更新只管理 `~/Applications/AgentDot.app`。如果又手动把 DMG 拖到 `/Applications`，Launchpad/Spotlight 会显示两个相同图标；保留 `~/Applications` 那份，删除另一个即可。应用启动时会自动把历史遗留的 `.previous-*.app` 备份迁移到 `~/Library/Application Support/AgentDot/Backups` 并改名为 `.app.backup`，不会再出现在应用列表。
+**只保留一份安装**：自动更新只管理 `~/Applications/AgentDot.app`。如果又手动把 DMG 拖到 `/Applications`，Launchpad/Spotlight 会显示两个相同图标；保留 `~/Applications` 那份，删除另一个即可。应用启动时会自动把历史遗留的 App 备份压缩成 `.zip` 存到 `~/Library/Application Support/AgentDot/Backups`，磁盘上不再保留会被识别成第二个 App 的 `.app` / `.app.backup`。
 
 ## 自动更新
 
@@ -49,7 +49,7 @@ bash scripts/dev-run.sh --demo
   1. 下载 `AgentDot-<version>.zip`；
   2. 校验 SHA256 + Ed25519（公钥内置 app）；
   3. 解压、校验 bundle id/version；
-  4. app 自替换：备份旧版到 `~/Library/Application Support/AgentDot/Backups`（`.app.backup`，不会被识别成第二个 App）→ 替换 → 去 quarantine → 重启（`UpdaterEngine`，避免 App Management 拦截；`AgentDotUpdater` 保留为备用/手动）；
+  4. app 自替换：旧版压缩成 zip 备份到 `~/Library/Application Support/AgentDot/Backups`（不会出现在应用列表）→ 替换 → 去 quarantine → 重启（`UpdaterEngine`，避免 App Management 拦截；`AgentDotUpdater` 保留为备用/手动）；
   5. 失败自动回滚。
 - 不做静默更新；每次由用户点“升级”。
 - 更新清单：`https://github.com/qiuzhaokun/agent-dot/releases/latest/download/latest.json`。
@@ -143,7 +143,7 @@ AGENTDOT_SETTINGS_PATH="$TMP/settings.json" .build/debug/dot-hook install-hooks
 - **unknown / headless 会话**（如 `claude -p` 无 TTY）：列表显示、允许提醒，但点击不跳转。
 - **tmux**：只跳到外层终端标签页；tmux pane 切换未实现。
 - 系统通知、历史统计、云端同步尚未实现；提示音已支持，可在「设置 → 提醒」中开启。
-- **外部授权只能推测**：磁盘 TCC 弹窗、IDEA/数据库授权等发生在 Claude Code 之外，AgentDot 只能通过「工具执行超过 7 秒未返回」提示需要授权；长时间编译/查询也会触发。纯文本提问通过 transcript 末尾启发式判断，可能误报。要做到 100% 精确需要 IDE 插件或辅助功能监听。
+- **外部授权只能推测**：磁盘 TCC 弹窗、IDEA/数据库授权等发生在 Claude Code 之外，AgentDot 只对数据库类 IDEA MCP 工具使用「执行超过 10 秒未返回」提示需要授权；普通工具和其他 MCP 工具不做超时推断，避免 Maven 等长任务误报。长时间 SQL 查询也可能触发。纯文本提问通过 transcript 末尾启发式判断，可能误报。要做到 100% 精确需要 IDE 插件或辅助功能监听。
 - 授权提示后没有“已批准”事件，红闪的停止依赖“精确活动标签 + 消警”；状态本身仍是等待授权，直到 Claude 的后续 hook 事件证明已处理。
 - **ad-hoc 签名**：首次从 DMG 打开需要右键一次；没有 notarization，Gatekeeper 会提示。
 - **自动更新位置**：只保证 `~/Applications` 内可替换；`/Applications` 会提示移动，不自动更新。

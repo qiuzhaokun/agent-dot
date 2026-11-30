@@ -102,4 +102,7 @@ printf '%s  %s\n%s  %s\n' \
   "$SHA_ZIP" "AgentDot-$VERSION.zip" \
   "$SHA_DMG" "AgentDot-$VERSION.dmg" > dist/SHA256SUMS
 
+# 中间产物不要留在 dist，否则本地构建可能被 Spotlight/Launchpad 收录成第二个 App。
+rm -rf "$APP"
+
 echo "built $ZIP, $DMG, dist/latest.json, dist/SHA256SUMS"

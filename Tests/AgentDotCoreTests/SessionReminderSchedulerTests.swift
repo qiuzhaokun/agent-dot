@@ -238,10 +238,10 @@ func runSessionReminderSchedulerTests() {
         running.updatedAt = 100
         _ = updateScheduler(&scheduler, sessions: [running], now: 100)
 
-        let external = running.applyingExternalWaitAttention(now: 107)
+        let external = running.applyingExternalWaitAttention(now: 110)
         expectEqual(external.state, .waitingPermission)
         expectEqual(
-            updateScheduler(&scheduler, sessions: [external], now: 107),
+            updateScheduler(&scheduler, sessions: [external], now: 110),
             [.authorization(sessionID: "j")]
         )
         expect(

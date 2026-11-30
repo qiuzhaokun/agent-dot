@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         try? AgentDotPaths.ensureDirectories()
         AppInstaller.cleanupLegacyBackups()
+        AppInstaller.cleanupLegacyUpdateExtractions()
         let store = ConfigStore(fileURL: AgentDotPaths.configURL)
         let demo = CommandLine.arguments.contains("--demo")
         var config = store.load()

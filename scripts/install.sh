@@ -14,6 +14,11 @@ cp "$HOME/Applications/AgentDot.app/Contents/Helpers/dot-hook" "$HOME/.agent-dot
 chmod 755 "$HOME/.agent-dot/bin/dot-hook"
 "$HOME/.agent-dot/bin/dot-hook" install-hooks
 
+# dist 里的中间 App 不要留着，否则 Spotlight/Launchpad 会把它当成第二个 AgentDot。
+LSREG=/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister
+"$LSREG" -u "$ROOT/dist/AgentDot.app" 2>/dev/null || true
+rm -rf "$ROOT/dist/AgentDot.app"
+
 PLIST="$HOME/Library/LaunchAgents/dev.agentdot.app.plist"
 mkdir -p "$(dirname "$PLIST")"
 cat > "$PLIST" <<PLIST_EOF
