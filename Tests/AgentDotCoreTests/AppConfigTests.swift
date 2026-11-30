@@ -44,12 +44,34 @@ func runAppConfigTests() {
 
     runTest("AppConfig clamps expandedPanelWidth") {
         var config = AppConfig.default
-        config.expandedPanelWidth = 100
+        config.expandedPanelWidth = 50
         expectEqual(config.clamped().expandedPanelWidth, AppConfig.minPanelWidth)
         config.expandedPanelWidth = 1000
         expectEqual(config.clamped().expandedPanelWidth, AppConfig.maxPanelWidth)
         config.expandedPanelWidth = 420
         expectEqual(config.clamped().expandedPanelWidth, 420)
+    }
+
+    runTest("AppConfig compact list defaults") {
+        expectEqual(AppConfig.minPanelWidth, 100)
+        expectEqual(AppConfig.defaultMaxListRows, 3)
+    }
+
+    runTest("AppConfig hover to expand defaults on and persists") {
+        expect(AppConfig.default.hoverToExpand)
+        let missing = try JSONDecoder().decode(
+            AppConfig.self,
+            from: try JSONEncoder().encode(["thresholdN": 7])
+        )
+        expect(missing.hoverToExpand)
+
+        var disabled = AppConfig.default
+        disabled.hoverToExpand = false
+        let decoded = try JSONDecoder().decode(
+            AppConfig.self,
+            from: try JSONEncoder().encode(disabled)
+        )
+        expect(!decoded.hoverToExpand)
     }
 
     runTest("AppConfig background opacity defaults to opaque and clamps to 10 through 100") {

@@ -6,6 +6,7 @@ import AgentDotCore
 struct SessionRowView: View {
     let session: SessionState
     let acknowledged: Bool
+    let panelWidth: CGFloat
     let onJump: () -> Void
     let onAcknowledge: () -> Void
     let onClearAcknowledgment: () -> Void
@@ -13,28 +14,14 @@ struct SessionRowView: View {
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                statusDot
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.displayName ?? session.projectName)
-                        .font(.system(size: 13, weight: .medium))
-                        .lineLimit(1)
-                    Text(subtitle(now: now))
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(elapsedText(now: now))
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundColor(.secondary)
-                    Text(stateLabel)
-                        .font(.system(size: 10))
-                        .foregroundColor(statusColor)
+            // 窄窗口下依次隐藏右侧时长/状态、副标题，只保留状态点和项目名。
+            Group {
+                if panelWidth >= 280 {
+                    rowFull(now: now)
+                } else if panelWidth >= 160 {
+                    rowCompact(now: now)
+                } else {
+                    rowMinimal
                 }
             }
 
@@ -73,6 +60,53 @@ struct SessionRowView: View {
             Button("复制终端信息") {
                 copy(Self.terminalInfo(for: session))
             }
+        }
+    }
+
+    private func rowFull(now: Int64) -> some View {
+        HStack(spacing: 8) {
+            statusDot
+            titleAndSubtitle(now: now, includeID: true)
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(elapsedText(now: now))
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+                Text(stateLabel)
+                    .font(.system(size: 10))
+                    .foregroundColor(statusColor)
+            }
+            .fixedSize()
+        }
+    }
+
+    private func rowCompact(now: Int64) -> some View {
+        HStack(spacing: 8) {
+            statusDot
+            titleAndSubtitle(now: now, includeID: false)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var rowMinimal: some View {
+        HStack(spacing: 8) {
+            statusDot
+            Text(session.displayName ?? session.projectName)
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func titleAndSubtitle(now: Int64, includeID: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(session.displayName ?? session.projectName)
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+            Text(subtitle(now: now, includeID: includeID))
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+                .lineLimit(1)
         }
     }
 
@@ -146,11 +180,12 @@ struct SessionRowView: View {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
-    private func subtitle(now: Int64) -> String {
+    private func subtitle(now: Int64, includeID: Bool = true) -> String {
         let app = session.terminal.app == .unknown
             ? "未知终端"
             : session.terminal.app.rawValue
         let shortID = String(session.sessionID.suffix(4))
+        let idSuffix = includeID ? " · \(shortID)" : ""
         if session.state == .waitingPermission, let waitingSince = session.waitingSince {
             let reason: String
             if session.notificationType == SessionAttention.externalWait,
@@ -159,12 +194,12 @@ struct SessionRowView: View {
             } else {
                 reason = attentionLabel ?? "等待授权"
             }
-            return "\(app) · \(reason) · \(duration(now - waitingSince)) · \(shortID)"
+            return "\(app) · \(reason) · \(duration(now - waitingSince))\(idSuffix)"
         }
         if session.state == .running, let tool = session.currentTool {
-            return "\(app) · \(tool) · \(shortID)"
+            return "\(app) · \(tool)\(idSuffix)"
         }
-        return "\(app) · \(stateLabel) · \(shortID)"
+        return "\(app) · \(stateLabel)\(idSuffix)"
     }
 
     private func elapsedText(now: Int64) -> String {

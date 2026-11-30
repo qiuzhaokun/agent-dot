@@ -19,8 +19,10 @@ public struct AppConfig: Codable, Equatable {
     public static let minListHeight: Double = listRowHeight
     /// 列表区域最大高度：9 行。
     public static let maxListHeight: Double = listRowHeight * 9
-    /// 展开面板最小宽度。
-    public static let minPanelWidth: Double = 280
+    /// 未保存过列表高度时，默认最多自动展示 3 行。
+    public static let defaultMaxListRows = 3
+    /// 展开面板最小宽度。允许拖到很窄，头部/行内会自动隐藏次要信息。
+    public static let minPanelWidth: Double = 100
     /// 展开面板最大宽度；实际还会受当前屏幕宽度限制。
     public static let maxPanelWidth: Double = 640
     /// 背景透明度下限：保留最小可见度，避免完全隐身。
@@ -45,6 +47,8 @@ public struct AppConfig: Codable, Equatable {
     public var ballBackgroundOpacity: Double
     /// 展开面板背景透明度（百分比，10–100）。
     public var listBackgroundOpacity: Double
+    /// 鼠标悬停展开列表：默认显示小球，移入展开，移出收起。
+    public var hoverToExpand: Bool
     /// 等待授权提示音开关（默认关闭）。
     public var authorizationSoundEnabled: Bool
     /// 任务完成提示音开关（默认关闭）。
@@ -67,6 +71,7 @@ public struct AppConfig: Codable, Equatable {
         expandedPanelWidth: Double? = nil,
         ballBackgroundOpacity: Double = AppConfig.maxBackgroundOpacity,
         listBackgroundOpacity: Double = AppConfig.maxBackgroundOpacity,
+        hoverToExpand: Bool = true,
         authorizationSoundEnabled: Bool = false,
         completionSoundEnabled: Bool = false,
         authorizationSoundName: String = AppConfig.defaultAuthorizationSoundName,
@@ -84,6 +89,7 @@ public struct AppConfig: Codable, Equatable {
         self.expandedPanelWidth = expandedPanelWidth
         self.ballBackgroundOpacity = ballBackgroundOpacity
         self.listBackgroundOpacity = listBackgroundOpacity
+        self.hoverToExpand = hoverToExpand
         self.authorizationSoundEnabled = authorizationSoundEnabled
         self.completionSoundEnabled = completionSoundEnabled
         self.authorizationSoundName = authorizationSoundName
@@ -128,6 +134,10 @@ public struct AppConfig: Codable, Equatable {
             Double.self,
             forKey: .listBackgroundOpacity
         ) ?? Self.maxBackgroundOpacity
+        hoverToExpand = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .hoverToExpand
+        ) ?? true
         authorizationSoundEnabled = try container.decodeIfPresent(
             Bool.self,
             forKey: .authorizationSoundEnabled
@@ -159,6 +169,7 @@ public struct AppConfig: Codable, Equatable {
         case expandedPanelWidth
         case ballBackgroundOpacity
         case listBackgroundOpacity
+        case hoverToExpand
         case authorizationSoundEnabled
         case completionSoundEnabled
         case authorizationSoundName

@@ -107,6 +107,7 @@ struct HUDView: View {
                             SessionRowView(
                                 session: session,
                                 acknowledged: viewModel.acknowledgedSessionIDs.contains(session.sessionID),
+                                panelWidth: viewModel.panelWidth,
                                 onJump: { onJump(session) },
                                 onAcknowledge: {
                                     viewModel.acknowledge(sessionID: session.sessionID)
@@ -402,20 +403,70 @@ struct HUDView: View {
     }
 
     private var header: some View {
+        // 宽度不足时依次隐藏会话数、标题，只保留状态点和设置/收起按钮。
+        Group {
+            if viewModel.panelWidth >= 230 {
+                headerFull
+            } else if viewModel.panelWidth >= 165 {
+                headerCompact
+            } else {
+                headerMinimal
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 44)
+    }
+
+    private var headerFull: some View {
+        HStack(spacing: 8) {
+            headerTitle(showCount: true)
+            headerButtons
+        }
+    }
+
+    private var headerCompact: some View {
+        HStack(spacing: 8) {
+            headerTitle(showCount: false)
+            headerButtons
+        }
+    }
+
+    private var headerMinimal: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Circle()
                     .fill(headerColor)
                     .frame(width: 10, height: 10)
-                Text("AgentDot")
-                    .font(.system(size: 13, weight: .semibold))
-                Spacer()
-                Text("\(viewModel.sessions.count) 个会话")
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
             .gesture(windowDragGesture())
+            headerButtons
+        }
+    }
+
+    private func headerTitle(showCount: Bool) -> some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(headerColor)
+                .frame(width: 10, height: 10)
+            Text("AgentDot")
+                .font(.system(size: 13, weight: .semibold))
+                .fixedSize()
+            Spacer(minLength: 8)
+            if showCount {
+                Text("\(viewModel.sessions.count) 个会话")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                    .fixedSize()
+            }
+        }
+        .contentShape(Rectangle())
+        .gesture(windowDragGesture())
+    }
+
+    private var headerButtons: some View {
+        HStack(spacing: 8) {
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
             }
@@ -431,8 +482,6 @@ struct HUDView: View {
             .buttonStyle(.plain)
             .help("收起")
         }
-        .padding(.horizontal, 14)
-        .frame(height: 44)
     }
 
     private var emptyView: some View {

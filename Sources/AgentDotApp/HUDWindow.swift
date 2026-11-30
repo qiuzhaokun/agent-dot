@@ -12,6 +12,10 @@ final class WindowDragController {
     private var startOrigin: NSPoint?
     private(set) var totalDistance: CGFloat = 0
 
+    var isDragging: Bool {
+        startMouse != nil
+    }
+
     init(panel: NSWindow) {
         self.panel = panel
     }
@@ -188,7 +192,7 @@ final class PanelWidthResizeController {
 final class HUDWindow: NSObject, NSWindowDelegate {
     private enum Layout {
         static let collapsedSize: CGFloat = 56
-        static let defaultPanelWidth: CGFloat = 340
+        static let defaultPanelWidth: CGFloat = 200
         static let headerHeight: CGFloat = 44
         static let panelPadding: CGFloat = 16
         static let emptyListHeight: CGFloat = 150
@@ -201,6 +205,7 @@ final class HUDWindow: NSObject, NSWindowDelegate {
     private let dragController: WindowDragController
     private let listResizeController: ListResizeController
     private let panelWidthResizeController: PanelWidthResizeController
+    private var hoverController: HoverExpansionController?
     private var liveListHeight: CGFloat?
     private var livePanelWidth: CGFloat?
     private var isResizingListHeight = false
@@ -229,6 +234,27 @@ final class HUDWindow: NSObject, NSWindowDelegate {
         self.panelWidthResizeController = PanelWidthResizeController(panel: panel)
         super.init()
         wireResizeController()
+        hoverController = HoverExpansionController(
+            panel: panel,
+            isEnabled: { [weak viewModel] in
+                viewModel?.config.hoverToExpand ?? false
+            },
+            isExpanded: { [weak viewModel] in
+                viewModel?.expanded ?? false
+            },
+            setExpanded: { [weak viewModel] expanded in
+                guard let viewModel else { return }
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    viewModel.expanded = expanded
+                }
+            },
+            isInteractionBlocked: { [weak self] in
+                guard let self else { return true }
+                return self.isResizingListHeight
+                    || self.isResizingWidth
+                    || self.dragController.isDragging
+            }
+        )
 
         panel.level = .statusBar
         panel.collectionBehavior = [
@@ -270,6 +296,7 @@ final class HUDWindow: NSObject, NSWindowDelegate {
             NSRect(origin: .zero, size: desiredSize(expanded: viewModel.expanded)),
             display: false
         )
+        viewModel.panelWidth = currentPanelWidth
         bind()
     }
 
@@ -319,6 +346,7 @@ final class HUDWindow: NSObject, NSWindowDelegate {
             guard let self else { return }
             self.livePanelWidth = width
             self.isResizingWidth = true
+            self.viewModel.panelWidth = width
         }
         panelWidthResizeController.onCommit = { [weak self] width in
             guard let self else { return }
@@ -353,6 +381,13 @@ final class HUDWindow: NSObject, NSWindowDelegate {
     }
 
     private func bind() {
+        viewModel.$config
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.hoverController?.updateEnabled()
+            }
+            .store(in: &cancellables)
+
         viewModel.$expanded
             .receive(on: RunLoop.main)
             .sink { [weak self] expanded in
@@ -363,7 +398,11 @@ final class HUDWindow: NSObject, NSWindowDelegate {
         viewModel.$sessions
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                guard let self, self.viewModel.expanded else { return }
+                guard let self, self.viewModel.expanded,
+                      !self.isResizingWidth,
+                      !self.isResizingListHeight else {
+                    return
+                }
                 self.resize(expanded: true)
             }
             .store(in: &cancellables)
@@ -371,7 +410,11 @@ final class HUDWindow: NSObject, NSWindowDelegate {
         viewModel.objectWillChange
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                guard let self, self.viewModel.expanded else { return }
+                guard let self, self.viewModel.expanded,
+                      !self.isResizingWidth,
+                      !self.isResizingListHeight else {
+                    return
+                }
                 self.resize(expanded: true)
             }
             .store(in: &cancellables)
@@ -416,7 +459,7 @@ final class HUDWindow: NSObject, NSWindowDelegate {
         } else if let saved = viewModel.config.expandedListHeight {
             height = CGFloat(saved)
         } else {
-            let rows = min(max(viewModel.sessions.count, 1), 5)
+            let rows = min(max(viewModel.sessions.count, 1), AppConfig.defaultMaxListRows)
             height = CGFloat(rows) * CGFloat(AppConfig.listRowHeight)
         }
         let screenMax = max(
@@ -472,6 +515,9 @@ final class HUDWindow: NSObject, NSWindowDelegate {
         if abs(old.width - size.width) < 0.5,
            abs(old.height - size.height) < 0.5 {
             return
+        }
+        if expanded {
+            viewModel.panelWidth = size.width
         }
         var frame = NSRect(
             x: old.maxX - size.width,

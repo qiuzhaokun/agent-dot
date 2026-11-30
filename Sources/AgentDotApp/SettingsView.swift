@@ -67,6 +67,18 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(
+                    "鼠标悬停展开列表",
+                    isOn: Binding(
+                        get: { viewModel.config.hoverToExpand },
+                        set: { enabled in
+                            mutate { $0.hoverToExpand = enabled }
+                        }
+                    )
+                )
+                Text("默认显示小圆点；鼠标移入展开，移出自动收起。关闭后点击小球展开。")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                 Stepper(
                     value: Binding(
                         get: { viewModel.config.thresholdN },

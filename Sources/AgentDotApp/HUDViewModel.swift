@@ -15,6 +15,7 @@ enum AggregateVisualState: Equatable {
 final class HUDViewModel: ObservableObject {
     @Published var sessions: [SessionState]
     @Published var expanded: Bool = false
+    @Published var panelWidth: CGFloat = 200
     @Published var config: AppConfig
     @Published var acknowledgedSessionIDs: Set<String> = []
     @Published var settingsStatus: String = ""

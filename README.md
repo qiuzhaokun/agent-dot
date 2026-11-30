@@ -7,6 +7,7 @@ AgentDot 是一个 macOS 置顶悬浮球，聚合 Claude Code CLI 会话状态�
 - 点击会话行跳转到 iTerm2 / Terminal / Kaku / Ghostty 对应标签页或面板；
 - 精确到标签页/面板的消警：只有该会话所在标签页成为活动标签才停止脉冲（外部等待和纯文本提问需手动忽略）；
 - 收起态 ≤N 显示彩色小点，>N 显示数字（N 默认 5，范围 1–9）；
+- 鼠标悬停展开列表：默认显示小球，移入展开，移出 0.3 秒收起；可在设置中关闭；
 - 退出入口：右键悬浮球、设置 → 维护 → 退出 AgentDot，或菜单栏 AgentDot 图标菜单。
 
 当前只接入 Claude Code CLI；DSH、WorkBuddy 未接入。
